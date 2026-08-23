@@ -7,91 +7,106 @@ enum Filter {
 }
 
 $BackupItems = @{
-    custom       = @{ 
+    custom       = @{
         Name   = "Custom Programs"
         Source = "C:\custom"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Blacklist
-            Paths = @() 
-        } 
+            Paths = @()
+        }
     }
-    ShareX       = @{ 
+    ShareX       = @{
         Name   = "ShareX Settings"
         Source = "C:\Users\$env:USERNAME\Documents\ShareX"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Whitelist
-            Paths = @("ApplicationConfig.json", "HotkeysConfig.json") 
-        } 
+            Paths = @("ApplicationConfig.json", "HotkeysConfig.json")
+        }
     }
-    FlowLauncher = @{ 
+    FlowLauncher = @{
         Name   = "FlowLauncher Settings"
         Source = "C:\Users\$env:USERNAME\AppData\Roaming\FlowLauncher"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Whitelist
-            Paths = @("Settings", "Plugins", "Environments") 
-        } 
+            Paths = @("Settings", "Plugins", "Environments")
+        }
     }
-    Portal2      = @{ 
-        Name   = "Portal 2 Config + Sar"; 
+    Portal2      = @{
+        Name   = "Portal 2 Config + Sar";
         Source = "C:\Program Files (x86)\Steam\steamapps\common\Portal 2\portal2"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Whitelist
-            Paths = @("cfg", "sar.dll") 
-        } 
+            Paths = @("cfg", "sar.dll")
+        }
     }
-    CS2          = @{ 
+    CS2          = @{
         Name   = "CS:2 Config"
         Source = "C:\Program Files (x86)\Steam\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Whitelist
-            Paths = @("usercfg", "ae.cfg", "autoexec.cfg", "ez.cfg") 
-        } 
+            Paths = @("usercfg", "ae.cfg", "autoexec.cfg", "ez.cfg")
+        }
     }
-    OBS          = @{ 
+    OBS          = @{
         Name   = "OBS Studio Settings"
         Source = "$env:APPDATA\obs-studio"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Whitelist
-            Paths = @("basic", "global.ini", "service.json") 
-        } 
+            Paths = @("basic", "global.ini", "service.json")
+        }
     }
     WinRar       = @{
         Name   = "Winrar Activation"
         Source = "C:\Program Files\WinRAR"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Whitelist
-            Paths = @("rarreg.key") 
-        } 
+            Paths = @("rarreg.key")
+        }
     }
-    PowerShell   = @{ 
+    PowerShell   = @{
         Name   = "PowerShell Profile (Custom Link)"
         Source = "C:\Users\$env:USERNAME\Documents\Powershell"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Whitelist
-            Paths = @("Microsoft.PowerShell_profile.ps1") 
-        } 
+            Paths = @("Microsoft.PowerShell_profile.ps1")
+        }
     }
-    Mpv          = @{ 
+    Mpv          = @{
         Name   = "MPV Profile"
         Source = "C:\Users\$env:USERNAME\AppData\Roaming\mpv"
-        Filter = @{ 
+        Filter = @{
             Type  = [Filter]::Blacklist
-            Paths = @() 
-        } 
+            Paths = @()
+        }
+    }
+    Openplanet   = @{
+        Name   = "Trackmania Openplanet Profile"
+        Source = "C:\Users\$env:USERNAME\OpenplanetNext"
+        Filter = @{
+            Type  = [Filter]::Blacklist
+            Paths = @("Openplanet.log", "Openplanet-Old.log")
+        }
+    }
+    Windhawk     = @{
+        Name   = "Windhawk Mods and Sources"
+        Source = "$env:ProgramData\Windhawk"
+        Filter = @{
+            Type  = [Filter]::Whitelist
+            Paths = @("Engine", "ModsSource", "EditorWorkspace", "EditorWorkspaces", "userprofile.json")
+        }
     }
 }
 
 
 $Packages = [ordered]@{
     main          = @("Discord.Discord", "RARLab.WinRAR", "ShareX.ShareX", "Brave.Brave", "Valve.Steam", "Bitwarden.Bitwarden", "SublimeHQ.SublimeText.4", "Flow-Launcher.Flow-Launcher", "AutoHotkey.AutoHotkey", "Gyan.FFmpeg")
-    code          = @("Microsoft.VisualStudio.2022.Community.Preview", "Git.Git", "ajeetdsouza.zoxide", "Microsoft.VisualStudioCode", "DEVCOM.Lua", "Python.Python.3.13", "yt-dlp.yt-dlp", "Microsoft.PowerShell")
+    code          = @("Microsoft.VisualStudio.Community", "Git.Git", "ajeetdsouza.zoxide", "ZedIndustries.Zed", "DEVCOM.Lua", "Python.Python.3.13", "yt-dlp.yt-dlp", "Microsoft.PowerShell")
     customization = @("winaero.tweaker", "Vendicated.Vencord", "JanDeDobbeleer.OhMyPosh", "Microsoft.PowerToys", "LianLi.LConnect3", "OpenRGB.OpenRGB")
     streaming     = @("PrivateInternetAccess.PrivateInternetAccess", "Stremio.Stremio")
-    recording     = @("OBSProject.OBSStudio", "univrsal.input-overlay")
     faceit        = @("FACEITLTD.FACEITClient", "FACEITLTD.FACEITAC")
 }
 
-function Show-YesNoPrompt { 
+function Show-YesNoPrompt {
     param (
         [bool]$Default = $true
     )
@@ -174,8 +189,8 @@ function Show-MultiSelectHierarchicalMenu {
             $gState = if ($groupStates[$group]) { "X" } else { " " }
             $prefix = if ($expanded[$group]) { "↴" } else { " " }
             $flatView += [pscustomobject]@{
-                Type  = "group"; 
-                Group = $group; 
+                Type  = "group";
+                Group = $group;
                 Text  = "[$gState] $group $prefix"
             }
             if ($expanded[$group]) {
@@ -352,7 +367,29 @@ function Restore-FilteredContent {
         $relPath = $file.FullName.Substring($backupPath.Length).TrimStart("\\")
         $dest = Join-Path $sourcePath $relPath
         New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
-        Move-Item -Path $file.FullName -Destination $dest -Force
+        Copy-Item -LiteralPath $file.FullName -Destination $dest -Force
+    }
+}
+
+function Backup-WindhawkRegistry {
+    param([string]$Destination)
+
+    $registryBackup = Join-Path $Destination 'Windhawk.reg'
+    & reg.exe export 'HKLM\SOFTWARE\Windhawk' $registryBackup /y | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning 'Could not export Windhawk settings. Re-run this script as Administrator to preserve enabled mods and per-mod settings.'
+    }
+}
+
+function Restore-WindhawkRegistry {
+    param([string]$BackupPath)
+
+    $registryBackup = Join-Path $BackupPath 'Windhawk.reg'
+    if (Test-Path -LiteralPath $registryBackup) {
+        & reg.exe import $registryBackup | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warning 'Could not restore Windhawk settings. Re-run this script as Administrator after installing Windhawk.'
+        }
     }
 }
 
@@ -411,6 +448,9 @@ while ($continueLoop) {
                                 }
                             }
                         }
+                        if ($key -eq 'Windhawk') {
+                            Backup-WindhawkRegistry -Destination $dest
+                        }
                         Write-Host "Backed up: $key -> $dest"
                     } catch {
                         Write-Warning "Failed to backup $key : $_"
@@ -439,6 +479,9 @@ while ($continueLoop) {
             $keys = Show-MultiSelectMenu -Items $existingBackups -Prompt "Select items to restore"
             foreach ($key in $keys) {
                 Restore-FilteredContent -Key $key -Item $BackupItems[$key]
+                if ($key -eq 'Windhawk') {
+                    Restore-WindhawkRegistry -BackupPath "C:\backup\$key"
+                }
                 Write-Host "Restored: $key"
             }
             Pause
