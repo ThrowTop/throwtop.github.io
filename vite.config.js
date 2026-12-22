@@ -8,7 +8,7 @@ export default defineConfig({
   build: {
     assetsDir: "assets",
     rollupOptions: {
-      input: ["index.html", ...globSync("blog/*/index.html")],
+      input: ["index.html", "404.html", ...globSync("blog/*/index.html")],
       output: {
         assetFileNames: "assets/[name]-[hash]-site[extname]",
         chunkFileNames: "assets/[name]-[hash]-site.js",

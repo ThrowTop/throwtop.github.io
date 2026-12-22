@@ -15,9 +15,9 @@ The site is intentionally small:
 - Blog posts.
 - CS2 settings.
 - PC/setup details.
-- A copy card for the PowerShell backup command.
 
-The public backup command is:
+The site also serves a personal PowerShell backup script. It is specific to the
+owner's PC and is deliberately not listed on the site. The command is:
 
 ```powershell
 irm throwtop.dev/backup | iex
@@ -32,9 +32,12 @@ Breaking changes are acceptable when they keep the project cleaner.
 - `src/data.js` contains editable site content: profile, links, projects, posts, settings, setup specs, and schema data.
 - `blog/<slug>/index.html` is one static HTML page per post. `vite.config.js` picks them up automatically.
 - `src/post.js` adds the shared header and footer to posts; `src/chrome.js` holds both.
+- `404.html` is the not-found page GitHub Pages serves.
+- `src/brand-icons.js` holds the inline SVG paths for the social links.
+- `src/magnet-field.js` is the WebGL compass-needle background. A post opts in with `<canvas class="magnet-field" data-magnet-field>`.
 - `src/main.js` renders the page and owns interactive behavior, including copy
-  buttons and the switchable Canvas 2D generative fields.
-- `src/styles.css` imports Tailwind v4 with `@import "tailwindcss"` and contains custom CSS.
+  buttons and the Canvas 2D background.
+- `src/styles.css` imports Tailwind v4 with `@import "tailwindcss"` and contains custom CSS. Fonts are self-hosted from the `@fontsource` packages: Barlow Semi Condensed for headings, Cascadia Code for labels.
 - `public/` contains static files copied directly into the built site, including `CNAME`, `.nojekyll`, and images.
 - `backup.ps1` is the readable source for the PowerShell backup script.
 - `scripts/release-scripts.mjs` copies `backup.ps1` to `dist/backup`.
@@ -119,7 +122,7 @@ pwsh -NoProfile -Command "[scriptblock]::Create((Get-Content -Raw .\backup.ps1))
 Add a project:
 
 1. Edit `projects` in `src/data.js`.
-2. Use `href` for a link card, `command` for a copy card, or `image` plus `links` for a featured card. Screenshots go in `public/projects/`, post images in `public/blog/<slug>/`.
+2. Use `href` for a link card, or `image` plus `links` for a featured card. Screenshots go in `public/projects/`, post images in `public/blog/<slug>/`.
 3. Run `bun run build`.
 
 Add a blog post:

@@ -4,6 +4,7 @@ export const profile = {
   steamLevel: 250,
   description: ["C++ developer.", "CS2 enjoyer."],
   avatar: "/pfp.jpg",
+  portrait: "/pfp-560.webp",
   discord: "ThrowTop",
 };
 
@@ -60,10 +61,6 @@ export const projects = [
     href: "https://github.com/ThrowTop/auto_uploader",
   },
   {
-    name: "Backup Scripts",
-    command: "irm throwtop.dev/backup | iex",
-  },
-  {
     name: "Finalmouse CLI",
     description: "Simple Finalmouse polling rate changer CLI.",
     href: "https://github.com/ThrowTop/finalmouse",
@@ -81,9 +78,9 @@ export const posts = [
 
 export const cs2Settings = [
   ["DPI", "800"],
-  ["Sensitivity", "1.10"],
-  ["Resolution", "1440x1080 @ 360Hz"],
-  ["Aspect Ratio", "4:3 Stretch"],
+  ["Sensitivity", "1.10", "880 eDPI"],
+  ["Resolution", "1440x1080", "360 Hz"],
+  ["Aspect Ratio", "4:3", "Stretched"],
 ];
 
 export const setup = [
@@ -95,7 +92,7 @@ export const setup = [
       ["RAM", "DDR5 6000 MT/s"],
       ["Storage", "Samsung 990 Pro 2 TB NVMe"],
       ["Motherboard", "B650E Aorus Elite X AX ICE"],
-      ["OS", "Windows 11 24H2"],
+      ["OS", "Windows 11 26H2"],
       ["Display", "Zowie XL2566K 360Hz"],
     ],
   },

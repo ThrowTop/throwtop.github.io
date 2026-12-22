@@ -2,6 +2,8 @@
   "name": "throwtop-dev",
   "version": "1.0.0",
   "devDependencies": {
+    "@fontsource-variable/cascadia-code": "^5.3.1",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@tailwindcss/vite": "^4.3.1",
     "tailwindcss": "^4.3.1",
     "vite": "^8.1.0"

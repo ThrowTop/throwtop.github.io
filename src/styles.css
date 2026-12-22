@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource/barlow-semi-condensed/files/barlow-semi-condensed-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Cascadia Code Variable";
+  font-weight: 200 700;
+  font-display: swap;
+  src: url("@fontsource-variable/cascadia-code/files/cascadia-code-latin-wght-normal.woff2") format("woff2");
+}
+
 :root {
   color-scheme: dark;
   --paper: #ecebe4;
@@ -8,8 +22,8 @@
   --line: rgba(236, 235, 228, 0.18);
   --line-strong: rgba(236, 235, 228, 0.42);
   --signal: #ff5c2e;
-  --display: "Bahnschrift SemiCondensed", "Arial Narrow", "Helvetica Neue", sans-serif;
-  --mono: "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --display: "Barlow Semi Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --mono: "Cascadia Code Variable", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
 
 * {
@@ -53,7 +67,15 @@ button {
   height: 100%;
   opacity: 0.7;
   pointer-events: none;
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.9) 48%, transparent 90%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.9) 48%, rgba(0, 0, 0, var(--field-end, 0)) 90%);
+}
+
+.magnet-field {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 
 .ambient-line {
@@ -84,7 +106,7 @@ footer {
   min-height: 70px;
   border-bottom: 1px solid var(--line);
   font-family: var(--mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
 }
 
@@ -126,7 +148,7 @@ footer {
 .project-action,
 .copy-state {
   font-family: var(--mono);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   letter-spacing: 0.08em;
 }
@@ -138,8 +160,8 @@ footer {
 
 .intro {
   position: relative;
-  min-height: min(620px, calc(100vh - 70px));
-  padding: clamp(2.75rem, 8vh, 5.5rem) 0 clamp(3.5rem, 8vh, 5.5rem);
+  min-height: min(460px, calc(100vh - 70px));
+  padding: clamp(2.75rem, 7vh, 4.5rem) 0;
 }
 
 .intro > .section-index {
@@ -160,16 +182,16 @@ footer {
 .intro h1,
 .section-heading h2 {
   margin: 0;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 0.82;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.025em;
 }
 
 .intro h1 {
   max-width: 680px;
   font-size: clamp(3.6rem, 8vw, 7.5rem);
   line-height: 0.86;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.025em;
 }
 
 .intro-summary {
@@ -223,7 +245,7 @@ footer {
   right: 0.8rem;
   bottom: 0.75rem;
   font-family: var(--mono);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
 }
 
@@ -245,7 +267,7 @@ footer {
   border-radius: 0;
   background: rgba(11, 11, 10, 0.62);
   font-family: var(--mono);
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-decoration: none;
   transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
@@ -280,6 +302,11 @@ button.social-link {
 .section-heading {
   padding: clamp(3.5rem, 8vw, 7rem) 2rem clamp(3.5rem, 8vw, 7rem) 0;
   border-right: 1px solid var(--line);
+}
+
+.heading-sticky {
+  position: sticky;
+  top: 2.5rem;
 }
 
 .section-heading h2 {
@@ -368,14 +395,15 @@ button.social-link {
 .project-name {
   font-size: clamp(1.25rem, 2.2vw, 2rem);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   text-transform: uppercase;
 }
 
 .project-description {
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   line-height: 1.6;
 }
 
@@ -417,18 +445,6 @@ button.social-link {
 
 .post-row {
   grid-template-columns: 84px minmax(170px, 1fr) minmax(200px, 1fr) auto;
-}
-
-.project-command {
-  grid-template-columns: 54px minmax(170px, 0.7fr) minmax(180px, 0.8fr) minmax(210px, 1fr) auto;
-}
-
-.project-command code {
-  overflow: hidden;
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .copy-state {
@@ -483,6 +499,37 @@ button.social-link {
   grid-column: 1 / -1;
 }
 
+.stats {
+  display: grid;
+  grid-template-columns: 0.7fr 0.8fr 1.5fr 0.8fr;
+  gap: 2rem 1.5rem;
+}
+
+.stat {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.stat dt,
+.stat-note {
+  color: var(--muted);
+}
+
+.stat dd {
+  margin: 0;
+}
+
+.stat .stat-value {
+  margin: 0.9rem 0 0.6rem;
+  font-family: var(--display);
+  font-size: clamp(2.2rem, 4vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
 .panel-heading {
   display: flex;
   justify-content: space-between;
@@ -510,7 +557,7 @@ button.social-link {
   padding: 0.65rem 0;
   border-top: 1px solid var(--line);
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.45;
 }
 
@@ -540,9 +587,9 @@ button.social-link {
   margin: 1rem 0 1.25rem;
   font-family: var(--display);
   font-size: clamp(2.6rem, 7vw, 4.6rem);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 0.95;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -668,14 +715,10 @@ footer {
     grid-template-columns: 1fr;
   }
 
-  .project-row,
-  .project-command {
+  .project-row {
     grid-template-columns: 40px minmax(140px, 0.65fr) minmax(180px, 1fr) auto;
   }
 
-  .project-command code {
-    display: none;
-  }
 }
 
 @media (max-width: 680px) {
@@ -710,9 +753,8 @@ footer {
 
   .portrait {
     top: 7.5rem;
-    right: -2.5rem;
-    width: 130px;
-    opacity: 0.32;
+    right: 0;
+    width: clamp(72px, 26vw, 104px);
   }
 
   .social-nav {
@@ -720,8 +762,25 @@ footer {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .portrait-label {
+    display: none;
+  }
+
   .social-link {
     width: 100%;
+    text-align: left;
+  }
+
+  .discord-copy {
+    grid-column: 1 / -1;
+  }
+
+  .heading-sticky {
+    position: static;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .section-heading {
@@ -739,8 +798,7 @@ footer {
     border-top: 1px solid var(--line);
   }
 
-  .project-row,
-  .project-command {
+  .project-row {
     min-height: 112px;
     grid-template-columns: 32px minmax(0, 1fr) auto;
     gap: 0.75rem;
@@ -769,18 +827,8 @@ footer {
     grid-row: 2;
   }
 
-  .project-row.project-command .project-description {
-    display: none;
-  }
-
   .feature-links .social-link {
     width: auto;
-  }
-
-  .project-command code {
-    display: block;
-    grid-column: 2 / -1;
-    grid-row: 2;
   }
 
   .loadout-content {

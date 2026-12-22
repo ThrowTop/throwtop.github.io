@@ -5,6 +5,8 @@
     "": {
       "name": "throwtop-dev",
       "devDependencies": {
+        "@fontsource-variable/cascadia-code": "^5.3.1",
+        "@fontsource/barlow-semi-condensed": "^5.3.1",
         "@tailwindcss/vite": "^4.3.1",
         "tailwindcss": "^4.3.1",
         "vite": "^8.1.0",
@@ -17,6 +19,10 @@
     "@emnapi/runtime": ["@emnapi/runtime@1.11.1", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw=="],
 
     "@emnapi/wasi-threads": ["@emnapi/wasi-threads@1.2.2", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA=="],
+
+    "@fontsource-variable/cascadia-code": ["@fontsource-variable/cascadia-code@5.3.1", "", {}, "sha512-wIUiVHLbQOMmTrM+rWaiKhIGDA9zlAEKSAjgVabgrJxDESTO8bv3pfkD2yc1nFyyKsOtkZlstE6AVDfpRiKfAg=="],
+
+    "@fontsource/barlow-semi-condensed": ["@fontsource/barlow-semi-condensed@5.3.1", "", {}, "sha512-Yhp9eZeIW1jqcDDjxipJgK6PoVu0yk80TJbQQR45NEdJny9A9EanULALvAQoh3IKKk/67HTUDkFVl63QHZh89A=="],
 
     "@jridgewell/gen-mapping": ["@jridgewell/gen-mapping@0.3.13", "", { "dependencies": { "@jridgewell/sourcemap-codec": "^1.5.0", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA=="],
 
