@@ -30,29 +30,43 @@
             <p class="lede">My IROK MG75 PRO runs patched firmware now, and I wrote a Windows app to replace the web configurator. These are my notes on how it works.</p>
           </header>
 
-          <p>Everything is in <a href="https://github.com/ThrowTop/mg75-pro">mg75-pro on GitHub</a>. The firmware is IROK's V1.1.0 image with patches. It adds actuation based on press speed, SOCD based on key depth, a mode with less filtering, and more macro slots.</p>
+          <p>Everything is in <a href="https://github.com/ThrowTop/mg75-pro">mg75-pro on GitHub</a>. The firmware is IROK's V1.1.0 image with patches. It adds actuation based on press speed, SOCD (what happens when you hold A and D together) based on key depth, a mode with less filtering, and more macro slots.</p>
 
           <figure>
             <img src="/projects/mg75-pro.webp" width="1440" height="900" alt="The mg75-pro app: a keyboard view, actuation and Rapid Trigger settings, Intent Trigger and SOCD" />
           </figure>
 
           <h2>The chip</h2>
-          <p>The marking on the main chip is sanded off, but the debug header next to it is labelled. I hooked up a Raspberry Pi 2B over SWD and read the ID registers. It's a Cortex-M4F, and the ID matches the Nationstech N32H48x family: 240 MHz, 512 KB flash, high-speed USB on the chip. I don't know the exact part.</p>
+          <p>The marking on the main chip is sanded off, but the debug header next to it is labelled. I didn't have a WCH-LinkE, which is a cheap USB debug probe, so I used an old Raspberry Pi 2B instead. It talks to the chip over SWD, ARM's two-wire debug interface, and that was enough to read the ID registers. It's a Cortex-M4F, and the ID matches the Nationstech N32H48x family: 240 MHz, 512 KB flash, high-speed USB on the chip. I don't know the exact part.</p>
           <p>Flash readout is locked, and unlocking it erases the chip. I didn't need the dump, since IROK's updater has the whole firmware image inside the exe. I pulled it out and loaded it in IDA.</p>
 
           <h2>Is it really 8 kHz?</h2>
-          <p>Yes. For a while I thought it wasn't, because the tool I wrote to read the USB link speed said Full Speed, which tops out at 1 kHz. It turned out I was reading byte 22 of the struct, and the speed is in byte 23. A USBPcap capture shows reports lined up on 125 µs slots.</p>
+          <p>Yes. For a while I thought it wasn't, because the tool I wrote to read the USB link speed said Full Speed, which tops out at 1 kHz. Windows returns the speed in this struct:</p>
+
+<pre><code>typedef struct _USB_NODE_CONNECTION_INFORMATION_EX {
+    ULONG                 ConnectionIndex;            // 0
+    USB_DEVICE_DESCRIPTOR DeviceDescriptor;           // 4
+    UCHAR                 CurrentConfigurationValue;  // 22  &lt;- what I read
+    UCHAR                 Speed;                      // 23
+    BOOLEAN               DeviceIsHub;                // 24
+    USHORT                DeviceAddress;              // 25
+    ULONG                 NumberOfOpenPipes;          // 27
+    USB_CONNECTION_STATUS ConnectionStatus;           // 31
+    USB_PIPE_INFO         PipeList[0];                // 35
+} USB_NODE_CONNECTION_INFORMATION_EX;</code></pre>
+
+          <p>I was off by one byte. <code>CurrentConfigurationValue</code> was 1, and a <code>Speed</code> of 1 means Full Speed. The real value was 2, High Speed. I also recorded the traffic with USBPcap, which is basically Wireshark for USB, and the reports line up on 125 µs slots.</p>
           <p>The same capture showed the keyboard sending many key changes twice, about 0.3 ms apart, with the same keys in a different order. The patched firmware keeps held keys in their slots, so that no longer happens.</p>
 
           <h2>First flash</h2>
-          <p>The bootloader checks a CRC-16 and a CRC32. There is no signature, and IROK's updater takes a path to a <code>.bin</code>. The first image I flashed only changed the version string from 1.1.0 to 1.1.1, plus the CRC32 to match. Five bytes. It booted, so I moved on to real patches.</p>
+          <p>The bootloader checks two checksums, a CRC-16 and a CRC32. There is no signature, and IROK's updater takes a path to a <code>.bin</code>. The first image I flashed only changed the version string from 1.1.0 to 1.1.1, plus the CRC32 to match. Five bytes. It booted, so I moved on to real patches.</p>
 
           <h2>The filters</h2>
-          <p>There's no debounce delay, and averaged sensor data is at most about 0.36 ms old. Most of the lag I found is in how the firmware smooths that data. This is the first step for a key going down (the ADC value drops as you press):</p>
+          <p>Each key has a magnetic sensor. The ADC turns its voltage into a number, and DMA copies that into RAM without using the CPU. That part is fast: the averaged data is at most about 0.36 ms old, and there's no debounce delay. Most of the lag I found is in how the firmware smooths that data. This is the first step for a key going down (the ADC value drops as you press):</p>
 
           <figure>
             <a href="/blog/mg75-pro-firmware/filter.webp"><img src="/blog/mg75-pro-firmware/filter.webp" width="1440" height="816" loading="lazy" alt="IDA pseudocode: if the new ADC value is less than 51 below the previous one, only an eighth of the difference is applied until the fifth scan in a row" /></a>
-            <figcaption>Stock firmware in IDA 9.5. Names, types and comments are mine.</figcaption>
+            <figcaption>Stock firmware in IDA 9.5.</figcaption>
           </figure>
 
           <p>If the reading is within 51 counts of the filtered value, roughly 0.5 mm, only an eighth of the change gets through. That goes up to three quarters on the fifth scan in the same direction. The result then goes through two more filters, each of which also moves an eighth per scan:</p>
@@ -61,7 +75,7 @@
             <a href="/blog/mg75-pro-firmware/smooth.webp"><img src="/blog/mg75-pro-firmware/smooth.webp" width="1440" height="238" loading="lazy" alt="IDA pseudocode: the value goes through stage1 and stage2, each moving an eighth of the way per scan" /></a>
           </figure>
 
-          <p>Rapid Trigger adds a 30-sample moving average on top, and that one has a bug. Each key has its own buffer, but there is only one write index and one sample count for the whole keyboard:</p>
+          <p>Rapid Trigger, which releases a key as soon as it starts moving up, adds a 30-sample moving average on top, and that one has a bug. Each key has its own buffer, but there is only one write index and one sample count for the whole keyboard:</p>
 
           <figure>
             <a href="/blog/mg75-pro-firmware/moving-average.webp"><img src="/blog/mg75-pro-firmware/moving-average.webp" width="1480" height="274" loading="lazy" alt="IDA pseudocode: the sample goes into rt_samples[row][col], but rt_write_index and rt_sample_count are single globals" /></a>
@@ -92,7 +106,7 @@
             <figcaption>The <code>BL_CMD_REBOOT</code> log message is IROK's.</figcaption>
           </figure>
 
-          <p><code>erase_settings</code> is the same function the factory reset command calls. It wipes all four profiles and the calibration. V1.1.12 replaces the call with two NOPs:</p>
+          <p><code>erase_settings</code> is the same function the factory reset command calls. It wipes all four profiles and the calibration. V1.1.12 replaces the call with two NOPs, instructions that do nothing:</p>
 
 <pre><code>stock     08056F7C  F4 F7 00 FA   BL  erase_settings
 V1.1.12   08056F7C  00 BF 00 BF   NOP; NOP</code></pre>
@@ -107,7 +121,7 @@ V1.1.12   08056F7C  00 BF 00 BF   NOP; NOP</code></pre>
             <figcaption>The end of <code>main</code> in the bootloader.</figcaption>
           </figure>
 
-          <p>After "stay in boot" it waits for a new image over USB, so an interrupted flash should be recoverable. I haven't pulled the cable mid-flash to try it.</p>
+          <p>After "stay in boot" it waits for a new image over USB, so an interrupted flash should be recoverable. I obviously haven't tried that.</p>
           <p>It never reads a key or a pin, so you can't force update mode. If an image has a valid CRC but hangs before USB starts, the way back is the debug header. That's why I don't touch the startup or USB code. Before each flash, a script also runs the image and the real bootloader in Unicorn, an ARM emulator, and checks that nothing changed outside the patch sites.</p>
 
           <h2>Download</h2>
