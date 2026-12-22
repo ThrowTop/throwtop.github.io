@@ -1,7 +1,7 @@
 # rawaccel_detect.ps1
 # Single-file detector. Runs multiple user-mode checks and attempts IOCTL probes.
 # Edit IOCTL values if you know the exact codes.
-# Run elevated for best coverage. ASCII only.
+# Run elevated for best coverage.
 
 $ErrorActionPreference = 'Stop'
 

@@ -11,7 +11,8 @@ This is the static website for `throwtop.dev`, hosted on GitHub Pages.
 The site is intentionally small:
 
 - A profile/sidebar with social links.
-- Project cards.
+- Project cards, with screenshots for the featured ones.
+- Blog posts.
 - CS2 settings.
 - PC/setup details.
 - A copy card for the PowerShell backup command.
@@ -28,8 +29,11 @@ Breaking changes are acceptable when they keep the project cleaner.
 ## Project Layout
 
 - `index.html` is the Vite HTML entrypoint. Keep it minimal.
-- `src/data.js` contains editable site content: profile, links, projects, settings, setup specs, and schema data.
-- `src/main.js` renders the page and owns interactive behavior such as copy buttons and proximity glow.
+- `src/data.js` contains editable site content: profile, links, projects, posts, settings, setup specs, and schema data.
+- `blog/<slug>/index.html` is one static HTML page per post. `vite.config.js` picks them up automatically.
+- `src/post.js` adds the shared header and footer to posts; `src/chrome.js` holds both.
+- `src/main.js` renders the page and owns interactive behavior, including copy
+  buttons and the switchable Canvas 2D generative fields.
 - `src/styles.css` imports Tailwind v4 with `@import "tailwindcss"` and contains custom CSS.
 - `public/` contains static files copied directly into the built site, including `CNAME`, `.nojekyll`, and images.
 - `backup.ps1` is the readable source for the PowerShell backup script.
@@ -44,13 +48,13 @@ Do not edit generated `dist/` output by hand.
 Local development:
 
 ```powershell
-npm run dev
+bun run dev
 ```
 
 Production build:
 
 ```powershell
-npm run build
+bun run build
 ```
 
 The production build:
@@ -61,7 +65,7 @@ The production build:
 4. Copies `backup.ps1` to `dist/backup`.
 
 GitHub Actions deploys on pushes to `main` using `.github/workflows/deploy.yml`.
-The workflow uses current official action majors for checkout, Node setup, Pages
+The workflow uses current official action majors for checkout, Bun setup, Pages
 configuration, artifact upload, and deployment. The repository Pages setting must
 use GitHub Actions as the source for this to publish `dist`.
 
@@ -80,13 +84,13 @@ irm throwtop.dev/backup | iex
 After changing `backup.ps1`, run:
 
 ```powershell
-npm run release:scripts
+bun run release:scripts
 ```
 
 or run the full build:
 
 ```powershell
-npm run build
+bun run build
 ```
 
 Verify the script parses before committing script changes:
@@ -115,19 +119,25 @@ pwsh -NoProfile -Command "[scriptblock]::Create((Get-Content -Raw .\backup.ps1))
 Add a project:
 
 1. Edit `projects` in `src/data.js`.
-2. Use `href` for a link card or `command` for a copy card.
-3. Run `npm run build`.
+2. Use `href` for a link card, `command` for a copy card, or `image` plus `links` for a featured card. Screenshots go in `public/projects/`, post images in `public/blog/<slug>/`.
+3. Run `bun run build`.
+
+Add a blog post:
+
+1. Copy an existing `blog/<slug>/index.html`, then change the title, meta tags and article.
+2. Add it to `posts` in `src/data.js`.
+3. Run `bun run build`.
 
 Update setup or CS2 settings:
 
 1. Edit `setup` or `cs2Settings` in `src/data.js`.
-2. Run `npm run build`.
+2. Run `bun run build`.
 
 Update the backup script:
 
 1. Edit `backup.ps1`.
 2. Run the PowerShell parse check.
-3. Run `npm run build`.
+3. Run `bun run build`.
 4. Confirm `backup.ps1` and `dist/backup` match.
 
 ## Current Caveats

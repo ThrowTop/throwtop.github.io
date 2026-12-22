@@ -32,6 +32,24 @@ export const links = [
 
 export const projects = [
   {
+    name: "keetv2",
+    description: "Peer-to-peer voice, chat, file sharing and screen sharing for Windows. No servers and no Electron: native C++ on my own UI framework, drawn with Direct3D 11.",
+    image: { src: "/projects/keetv2.webp", alt: "A keetv2 group voice call with chat below it", width: 1280, height: 800 },
+    links: [
+      { label: "Download", href: "https://github.com/ThrowTop/keetv2-releases/releases/latest" },
+      { label: "About", href: "https://github.com/ThrowTop/keetv2-releases" },
+    ],
+  },
+  {
+    name: "mg75-pro",
+    description: "Custom firmware and a native Windows app for the IROK MG75 PRO Hall-effect keyboard. Speed-based early actuation, depth-based SOCD, less filtering and better macros.",
+    image: { src: "/projects/mg75-pro.webp", alt: "The mg75-pro app showing per-key actuation, Intent Trigger and SOCD settings", width: 1440, height: 900 },
+    links: [
+      { label: "GitHub", href: "https://github.com/ThrowTop/mg75-pro" },
+      { label: "Read the write-up", href: "/blog/mg75-pro-firmware/" },
+    ],
+  },
+  {
     name: "HyprWin",
     description: "C++ shortcut tool and window manager.",
     href: "https://github.com/ThrowTop/HyprWin",
@@ -49,6 +67,15 @@ export const projects = [
     name: "Finalmouse CLI",
     description: "Simple Finalmouse polling rate changer CLI.",
     href: "https://github.com/ThrowTop/finalmouse",
+  },
+];
+
+export const posts = [
+  {
+    title: "Patching my keyboard's firmware",
+    description: "Reverse engineering the IROK MG75 PRO in IDA and patching what I found.",
+    date: "2026-12-22",
+    href: "/blog/mg75-pro-firmware/",
   },
 ];
 
