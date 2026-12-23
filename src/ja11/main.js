@@ -44,6 +44,8 @@ const notice = (text) => { $("notice").textContent = text; $("notice").hidden = 
 // ---- Sending edits: one pass at a time, always with the newest values ----
 
 let sent = null, sending = null;
+let quiet = false;            // bands go through the EQ registers, without the clicks of command 15
+let stale = new Set();        // bands the DAC plays but would not save yet
 function push() {
   if (!device || preset === c.OFF) return;
   sending ??= flush().catch(fail).finally(() => { sending = null; });
@@ -51,24 +53,44 @@ function push() {
 const wanted = () => (flat ? c.flatVersion(curve) : curve);
 async function flush() {
   const writePreamp = async (value) => { await device.writePreamp(value); sent.preamp = value; };
+  let unchecked = new Set();
   for (let busy = true; busy;) {
     busy = false;
     // Lower the level before the bands change and raise it after them, so nothing jumps up in between.
     if (wanted().preamp < sent.preamp) { await writePreamp(wanted().preamp); busy = true; }
-    for (let i = 0; i < c.BANDS; i++) {
-      const band = clone(wanted().bands[i]);
-      if (same(sent.bands[i], band)) continue;
+    const changed = clone(wanted().bands).map((band, i) => [i, band]).filter(([i, band]) => !same(sent.bands[i], band));
+    if (quiet && changed.length) {
+      await device.loadBands(changed);
+      for (const [i, band] of changed) { sent.bands[i] = band; stale.add(i); unchecked.add(i); }
+      busy = true;
+    } else for (const [i, band] of changed) {
       const got = await device.writeBand(i, band);
       if (!same(c.cleanBand(got), band)) throw new Error(`The DAC did not take band ${i + 1}.`);
       sent.bands[i] = band;
       busy = true;
     }
     if (!busy && wanted().preamp > sent.preamp) { await writePreamp(wanted().preamp); busy = true; }
+    if (!busy && unchecked.size) {
+      const regs = [...unchecked].flatMap((i) => c.bandRegs(i, sent.bands[i]));
+      const got = await device.readRegisters(regs.map(([index]) => index));
+      if (regs.some(([, value], i) => value !== got[i])) throw new Error("The DAC did not take the change.");
+      unchecked = new Set();
+      busy = true;
+    }
   }
 }
 async function settle() {
   if (flat) { flat = false; push(); }
   while (sending) await sending;
+}
+// Gives the DAC its own copy of the bands, for saving and for switching presets.
+async function store() {
+  await settle();
+  for (const i of [...stale]) {
+    if (!device) return;
+    await device.writeBand(i, sent.bands[i]);
+    stale.delete(i);
+  }
 }
 
 function fail(error) {
@@ -123,7 +145,12 @@ function lost() {
 }
 
 async function loadPreset(id) {
-  const bands = await device.readBands(), preamp = await device.readPreamp();
+  const stored = await device.readBands(), preamp = await device.readPreamp();
+  const regs = version === "2.20" && id !== c.OFF ? await device.readRegisters() : null;
+  quiet = !!regs && c.eqEnabled(regs);
+  // The registers hold what is playing: edits made before a page reload are only there.
+  const bands = quiet ? c.parseRegs(regs) : stored;
+  stale = new Set(bands.keys().filter((i) => !same(c.cleanBand(bands[i]), c.cleanBand(stored[i]))));
   preset = id;
   curve = c.cleanCurve({ bands, preamp: Math.trunc(preamp * 2) / 2 }); // the firmware rounds towards zero
   sent = clone(curve);
@@ -135,7 +162,7 @@ async function choosePreset(id) {
   if (id === preset || !device || loading) return;
   loading = true;
   try {
-    await settle();
+    await store();
     if (device) {
       await device.write(c.CMD.preset, [id]);
       await loadPreset(id);
@@ -300,7 +327,7 @@ $("connect").onclick = async () => {
   try { await attach(await Device.request()); } catch (error) { notice(`Could not connect: ${error.message}`); }
 };
 async function restart(cmd, data) {
-  await settle();
+  try { await store(); } catch (error) { return fail(error); }
   if (!device) return;
   restarting = true;
   try { await device.write(cmd, data); } catch (error) { restarting = false; return fail(error); }

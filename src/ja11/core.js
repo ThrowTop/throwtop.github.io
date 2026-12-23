@@ -84,6 +84,33 @@ export function parseReply(bytes) {
 export const parseBand = (d) => ({ type: typeOf(d[7]), gain: s16(d[1], d[2]) / 10, freq: d[3] << 8 | d[4], q: (d[5] << 8 | d[6]) / 100 });
 export const parsePreamp = (d) => s16(d[0], d[1]) / 10;
 
+// ---- EQ registers (report 4b) ----
+
+// Command 15 writes a band as two registers, and each one makes the firmware reload all five filters, which is heard
+// as a burst of clicks. A register index with HOLD added reaches the same memory but skips the reload.
+export const REG_REPORT = 0x4b;
+export const HOLD = 0x40000000;
+const REG_EQ = 0x24, REG_BANDS = 0x26, REG_TYPES = { PK: 0, LP: 1, HP: 2, LS: 3, HS: 4 };
+export const EQ_REGS = [REG_EQ, ...Array.from({ length: BANDS * 2 }, (_, i) => REG_BANDS + i)];
+export const eqEnabled = (regs) => (regs[0] & 1) === 1;
+
+export function regPacket(op, index, value = 0) {
+  const out = new Uint8Array(10), view = new DataView(out.buffer);
+  view.setUint32(0, index, true);
+  out[4] = op.charCodeAt(0);
+  view.setUint32(6, value, true);
+  return out;
+}
+export const parseReg = (view) => ({ op: String.fromCharCode(view.getUint8(4)), index: view.getUint32(0, true), value: view.getUint32(6, true) });
+export const bandRegs = (i, b) => [
+  [REG_BANDS + i * 2, ((b.freq << 16) | (Math.round(b.gain * 10) & 0xffff)) >>> 0],
+  [REG_BANDS + i * 2 + 1, ((REG_TYPES[b.type] << 16) | Math.round(b.q * 1000)) >>> 0],
+];
+export const parseRegs = (regs) => Array.from({ length: BANDS }, (_, i) => {
+  const [a, b] = regs.slice(1 + i * 2);
+  return { type: Object.keys(REG_TYPES).find((t) => REG_TYPES[t] === b >>> 16) ?? "PK", gain: (a << 16 >> 16) / 10, freq: a >>> 16, q: (b & 0xffff) / 1000 };
+});
+
 // ---- Response ----
 
 export function design(b, fs = SAMPLE_RATE) {
