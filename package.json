@@ -5,6 +5,7 @@
     "@fontsource-variable/cascadia-code": "^5.3.1",
     "@fontsource/barlow-semi-condensed": "^5.3.1",
     "@tailwindcss/vite": "^4.3.1",
+    "shiki": "^4.8.2",
     "tailwindcss": "^4.3.1",
     "vite": "^8.1.0"
   },

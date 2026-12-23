@@ -1,0 +1,77 @@
+.ja11 { padding: 1.5rem 0 4rem; font-size: 1.05rem; }
+.ja11 [hidden] { display: none; }
+.ja11 h1 { margin: 0; font-size: 2.2rem; line-height: 1; }
+.ja11 h2 { margin: 0 0 0.8rem; font-size: 1.3rem; }
+.ja11 p { margin: 0; }
+.ja11 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ja11 fieldset:disabled { opacity: 0.45; }
+.ja-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; margin-bottom: 1rem; }
+.ja-bar p { flex: 1; min-width: 12rem; color: var(--muted); }
+.ja-notice { max-width: 46rem; margin-bottom: 1rem !important; padding: 0.7rem 0.9rem; border-left: 3px solid var(--signal); background: rgba(236, 235, 228, 0.06); }
+
+.ja-button, .ja-tabs button { min-height: 2.5rem; padding: 0.3rem 0.9rem; border: 1px solid var(--line-strong); background: transparent; cursor: pointer; }
+.ja-button:hover, .ja-tabs button:hover { border-color: var(--paper); }
+.ja-button:disabled { opacity: 0.4; cursor: default; }
+.ja-button.primary { border-color: var(--signal); background: var(--signal); color: var(--ink); }
+.ja11 :is(button, input, textarea):focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.ja-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+.ja-tabs button[aria-pressed="true"] { border-color: var(--paper); background: var(--paper); color: var(--ink); }
+
+.ja11 :is(input:not([type="range"], [type="checkbox"]), textarea) {
+  min-width: 0; min-height: 2.5rem; padding: 0.3rem 0.5rem; border: 1px solid var(--line); border-radius: 0;
+  background: #141413; color: var(--paper); font: 1rem var(--mono);
+}
+.ja11 input[aria-invalid="true"] { border-color: var(--signal); }
+.ja11 :is([type="range"], [type="checkbox"]) { accent-color: var(--signal); }
+.ja11 [type="checkbox"] { width: 1.3rem; height: 1.3rem; }
+
+.ja-plot { border: 1px solid var(--line); background: #10100f; }
+.ja-plot svg { display: block; width: 100%; height: clamp(220px, 40vh, 380px); user-select: none; -webkit-user-select: none; }
+.ja-plot .grid { stroke: var(--line); stroke-width: 0.5; }
+.ja-plot .grid.zero { stroke: var(--line-strong); stroke-width: 1; }
+.ja-plot text { fill: var(--muted); font: 11px var(--mono); }
+.ja-plot .stored { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.ja-plot .curve { fill: none; stroke: var(--signal); stroke-width: 2.5; }
+.ja-plot .single { fill: var(--paper); opacity: 0.1; }
+.ja-plot .handle { cursor: grab; touch-action: none; }
+.ja-plot .handle:active { cursor: grabbing; }
+.ja-plot .handle .hit { fill: transparent; }
+.ja-plot .handle .dot { fill: #2b2b29; stroke: var(--paper); stroke-width: 1.5; }
+.ja-plot .handle.selected .dot { fill: var(--paper); }
+.ja-plot .handle text { fill: var(--paper); text-anchor: middle; pointer-events: none; }
+.ja-plot .handle.selected text { fill: var(--ink); }
+.ja-plot .locked { pointer-events: none; opacity: 0.35; }
+
+.ja-bands { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 1rem; border: 1px solid var(--line); }
+.ja-band { display: grid; gap: 0.4rem; padding: 0.7rem; border-left: 1px solid var(--line); }
+.ja-band:first-child { border-left: 0; }
+.ja-band.selected { background: rgba(236, 235, 228, 0.07); }
+.ja-band label { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr); align-items: center; color: var(--muted); }
+.ja-band input { width: 100%; }
+.ja-types { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); }
+.ja-types button { display: grid; place-items: center; height: 2.4rem; padding: 0; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.ja-types button:hover { color: var(--paper); }
+.ja-types button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.ja-types svg { width: min(1.7rem, 85%); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ja-level { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 1rem; }
+.ja-level input { width: 5rem; }
+.ja-level p, .ja-commit p, .ja-hint, #message { color: var(--muted); }
+.ja-level p.over { color: var(--signal); }
+.ja-commit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-top: 1rem; }
+
+.ja-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 2rem; margin-top: 2.5rem; }
+.ja-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; }
+.ja-row input { flex: 1; }
+.ja11 textarea { width: 100%; margin-bottom: 0.4rem; font-size: 0.85rem; }
+.ja-list { margin: 0; padding: 0; list-style: none; }
+.ja-list li { display: flex; gap: 0.4rem; margin-bottom: 0.4rem; }
+.ja-list li button:first-child { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.ja-setting { display: flex; align-items: center; gap: 0.8rem; min-height: 2.5rem; }
+.ja-setting [type="range"] { flex: 1; min-width: 0; }
+
+@media (max-width: 760px) {
+  .ja-bands { grid-template-columns: 1fr; }
+  .ja-band { grid-template-columns: repeat(3, minmax(0, 1fr)); border-left: 0; border-top: 1px solid var(--line); }
+  .ja-band:first-child { border-top: 0; }
+  .ja-band label { grid-template-columns: 1.7rem minmax(0, 1fr); }
+}

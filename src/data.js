@@ -51,6 +51,11 @@ export const projects = [
     ],
   },
   {
+    name: "JA11 EQ",
+    description: "Browser equalizer for the FiiO JA11 USB DAC.",
+    href: "/ja11/",
+  },
+  {
     name: "HyprWin",
     description: "C++ shortcut tool and window manager.",
     href: "https://github.com/ThrowTop/HyprWin",

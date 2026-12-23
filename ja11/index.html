@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Equalizer for the FiiO / JadeAudio JA11 USB DAC." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0b0a" />
+    <title>JA11 EQ - ThrowTop</title>
+    <link rel="canonical" href="https://throwtop.dev/ja11/" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/pfp-64.png" />
+    <link rel="apple-touch-icon" href="/pfp-64.png" />
+  </head>
+  <body>
+    <div class="site-shell">
+      <!--header-->
+      <main class="ja11">
+        <div class="ja-bar">
+          <h1>JA11 EQ</h1>
+          <p id="status" role="status"></p>
+          <button id="connect" class="ja-button primary" hidden>Connect</button>
+        </div>
+        <p id="notice" class="ja-notice" hidden></p>
+
+        <div id="presets" class="ja-tabs" role="group" aria-label="Preset" hidden></div>
+
+        <section class="ja-plot" aria-label="Frequency response">
+          <svg id="plot" role="img" aria-label="Response curve. The band controls below hold the same values."></svg>
+        </section>
+
+        <fieldset id="editor">
+          <legend class="sr-only">Bands</legend>
+          <div id="bands" class="ja-bands"></div>
+          <div class="ja-level">
+            <label>Preamp <input id="preamp" inputmode="text" autocomplete="off" /> dB</label>
+            <button id="auto" class="ja-button"></button>
+            <p id="level"></p>
+          </div>
+        </fieldset>
+
+        <div id="commit" class="ja-commit" hidden>
+          <button id="save" class="ja-button primary">Save to DAC</button>
+          <button id="revert" class="ja-button">Revert</button>
+          <button id="factory" class="ja-button">Factory values</button>
+          <p id="dirty"></p>
+        </div>
+
+        <div class="ja-columns">
+          <section>
+            <h2>Library</h2>
+            <form id="store" class="ja-row"><input id="name" maxlength="60" placeholder="Name" aria-label="Name" autocomplete="off" required /><button class="ja-button">Store curve</button></form>
+            <ul id="library" class="ja-list"></ul>
+          </section>
+          <section>
+            <h2>Import and share</h2>
+            <textarea id="text" rows="7" spellcheck="false" aria-label="Filter text or share link" placeholder="Paste AutoEq or squig.link filters, or a share link"></textarea>
+            <div class="ja-row">
+              <button id="import" class="ja-button">Import</button>
+              <button id="share" class="ja-button">Share link</button>
+              <button id="export" class="ja-button">Copy as text</button>
+            </div>
+            <p id="message" role="status"></p>
+          </section>
+          <section id="dac" hidden>
+            <h2>DAC</h2>
+            <label class="ja-setting">Output volume <input id="volume" type="range" min="0" max="60" /><output id="volume-value"></output></label>
+            <p class="ja-hint">Works on every preset. Leave it at 60 unless the DAC is too loud.</p>
+            <label class="ja-setting">Headset buttons and mic <input id="remote" type="checkbox" /></label>
+            <p class="ja-hint">Changing the headset setting restarts the DAC and saves everything on it.</p>
+          </section>
+        </div>
+      </main>
+      <!--footer-->
+    </div>
+    <script type="module" src="/src/ja11/main.js"></script>
+  </body>
+</html>

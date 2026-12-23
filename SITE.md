@@ -31,11 +31,15 @@ Breaking changes are acceptable when they keep the project cleaner.
 - `index.html` is the Vite HTML entrypoint. Keep it minimal.
 - `src/data.js` contains editable site content: profile, links, projects, posts, settings, setup specs, and schema data.
 - `blog/<slug>/index.html` is one static HTML page per post. `vite.config.js` picks them up automatically.
-- `src/post.js` adds the shared header and footer to posts; `src/chrome.js` holds both.
+- `src/prerender-plugin.js` fills `<!--home-->`, `<!--header-->` and `<!--footer-->` in the HTML at build time, from `src/home.js` and `src/chrome.js`. These run in Node, so no DOM access there.
+- `src/post.js` loads the styles and the optional background on posts and the 404 page.
+- `src/idle-loop.js` runs both animated backgrounds and stops them after about 12 seconds without input.
+- `src/highlight-plugin.js` highlights post code blocks with Shiki at build time. Write `<pre data-lang="c" data-mark="4">` with raw, unescaped code inside; `data-mark` (optional) highlights lines. Languages are `c` and `disasm`; add more to `langs` there.
+- `ja11/index.html` and `src/ja11/` are the JA11 DAC equalizer at `/ja11`, with its own `ja11.css`. `core.js` is the protocol and maths; run `bun test src/ja11` after changing it. Protocol notes: `C:\custom\research\ja11\NOTES.md`.
 - `404.html` is the not-found page GitHub Pages serves.
 - `src/brand-icons.js` holds the inline SVG paths for the social links.
 - `src/magnet-field.js` is the WebGL compass-needle background. A post opts in with `<canvas class="magnet-field" data-magnet-field>`.
-- `src/main.js` renders the page and owns interactive behavior, including copy
+- `src/main.js` owns the homepage's interactive behavior, including copy
   buttons and the Canvas 2D background.
 - `src/styles.css` imports Tailwind v4 with `@import "tailwindcss"` and contains custom CSS. Fonts are self-hosted from the `@fontsource` packages: Barlow Semi Condensed for headings, Cascadia Code for labels.
 - `public/` contains static files copied directly into the built site, including `CNAME`, `.nojekyll`, and images.

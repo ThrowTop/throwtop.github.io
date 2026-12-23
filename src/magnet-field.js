@@ -1,3 +1,5 @@
+import { runUntilIdle } from "./idle-loop.js";
+
 const SPACING = 26;
 const NEEDLE = 6.5;
 const REACH = 165;
@@ -197,7 +199,8 @@ export function setupMagnetField(canvas, article) {
   }
 
   const drawStill = () => { step(0, collectMagnets(0, 1), true); draw(); };
-  const update = () => { resize(); if (reducedMotion) drawStill(); };
+  let wake;
+  const update = () => { resize(); if (reducedMotion) drawStill(); else wake?.(); };
   update();
   window.addEventListener("resize", update, { passive: true });
   new ResizeObserver(update).observe(article);
@@ -223,11 +226,9 @@ export function setupMagnetField(canvas, article) {
   });
   window.addEventListener("blur", () => { for (const key of keys.values()) key.held = false; });
 
-  let start; let previous;
-  function animate(now) {
-    start ??= now;
-    const delta = Math.min((now - (previous ?? now)) / 1000, 1 / 30);
-    previous = now;
+  wake = runUntilIdle((clock, elapsed) => {
+    const now = performance.now();
+    const delta = elapsed / 1000;
     const follow = 1 - Math.exp(-delta * 10);
     pointer.x += (pointer.targetX - pointer.x) * follow;
     pointer.y += (pointer.targetY - pointer.y) * follow;
@@ -237,11 +238,9 @@ export function setupMagnetField(canvas, article) {
       key.depth += ((pressed ? 1 : 0) - key.depth) * (1 - Math.exp(-delta * (pressed ? 22 : 7)));
       if (!pressed && key.depth < 0.002) keys.delete(code);
     }
-    const seconds = (now - start) / 1000;
+    const seconds = clock / 1000;
     const progress = Math.min(seconds / 1.8, 1);
     step(delta, collectMagnets(seconds, progress * progress * (3 - 2 * progress)), false);
     draw();
-    requestAnimationFrame(animate);
-  }
-  requestAnimationFrame(animate);
+  });
 }
