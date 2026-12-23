@@ -12,6 +12,7 @@
     <link rel="apple-touch-icon" href="/pfp-64.png" />
   </head>
   <body>
+    <canvas id="ridges" class="ja-ridges" aria-hidden="true"></canvas>
     <div class="site-shell">
       <!--header-->
       <main class="ja11">
@@ -28,6 +29,29 @@
           <svg id="plot" role="img" aria-label="Response curve. The band controls below hold the same values."></svg>
         </section>
 
+        <section class="ja-measure" aria-label="Headphone measurement">
+          <div class="ja-match">
+            <div id="mine">
+              <label for="mine-search">Your headphone</label>
+              <p class="ja-chosen" hidden><b></b> <a target="_blank" rel="noopener noreferrer"></a> <button class="ja-button">Remove</button></p>
+              <input id="mine-search" type="search" placeholder="Search, e.g. IE 200" autocomplete="off" />
+              <ul class="ja-list ja-results" hidden></ul>
+            </div>
+            <div id="like" hidden>
+              <label for="like-search">Make it sound like</label>
+              <p class="ja-chosen" hidden><b></b> <a target="_blank" rel="noopener noreferrer"></a> <button class="ja-button">Remove</button></p>
+              <input id="like-search" type="search" placeholder="AutoEq's target, or search a headphone" autocomplete="off" />
+              <ul class="ja-list ja-results" hidden></ul>
+            </div>
+          </div>
+          <div id="measured" hidden>
+            <p id="goal"></p>
+            <p class="ja-legend"><span class="without-eq">Without EQ</span><span class="with-eq">With this EQ</span><span id="distance"></span></p>
+            <div class="ja-row"><button id="fit" class="ja-button"></button></div>
+          </div>
+          <p id="measure-message" role="status"></p>
+        </section>
+
         <fieldset id="editor">
           <legend class="sr-only">Bands</legend>
           <div id="bands" class="ja-bands"></div>
@@ -41,6 +65,7 @@
         <div id="commit" class="ja-commit" hidden>
           <button id="save" class="ja-button primary">Save to DAC</button>
           <button id="revert" class="ja-button">Revert</button>
+          <button id="compare" class="ja-button" aria-pressed="false">A/B: compare with flat</button>
           <button id="factory" class="ja-button">Factory values</button>
           <p id="dirty"></p>
         </div>

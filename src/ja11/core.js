@@ -134,6 +134,21 @@ export function autoPreamp(bands) {
   return snap("preamp", (23 - steps) / 2);
 }
 
+// Loudness change of a curve in dB, for pink noise with the K-weighting of ITU-R BS.1770 (approximated).
+const LOUD_FREQS = logFreqs(120);
+const LOUD_WEIGHT = LOUD_FREQS.map((f) => (f ** 4 / (f ** 2 + 38 ** 2) ** 2) * (1 + 1.5 * f ** 4 / (f ** 4 + 1500 ** 4)));
+export function loudness(bands) {
+  const eq = response(bands, LOUD_FREQS);
+  const total = LOUD_WEIGHT.reduce((s, w) => s + w);
+  return 10 * Math.log10(LOUD_WEIGHT.reduce((s, w, i) => s + w * 10 ** (eq[i] / 10), 0) / total);
+}
+
+// No EQ, at the loudness the curve has. For the User preset.
+export const flatVersion = (curve) => ({
+  preamp: snap("preamp", curve.preamp + loudness(curve.bands)),
+  bands: curve.bands.map((b) => ({ ...b, type: TYPES[b.type].gain ? b.type : "PK", gain: 0 })),
+});
+
 // ---- Text and links ----
 
 const EAPO = { PK: "PK", LS: "LSC", HS: "HSC", LP: "LPQ", HP: "HPQ" };

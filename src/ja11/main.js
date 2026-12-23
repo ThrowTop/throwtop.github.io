@@ -2,6 +2,8 @@ import "../styles.css";
 import "./ja11.css";
 import * as c from "./core.js";
 import { Device, supported } from "./device.js";
+import * as m from "./measure.js";
+import { setupRidges } from "./ridges.js";
 
 const $ = (id) => document.getElementById(id);
 const clone = structuredClone;
@@ -15,6 +17,10 @@ let loading = false, attaching = false, restartTimer = 0;
 let edited = new Set();       // presets changed on the DAC since the last save
 let startPreset = null;
 let selected = 0;
+let flat = false;             // A/B: the DAC plays the flat version while the editor keeps the curve
+let measurement = null, like = null; // { name, source, path, points }: your headphone, and one to sound like
+let away = null;              // [frequency, dB] your headphone is from its goal
+const shapeRidges = setupRidges($("ridges"));
 
 // ---- Storage ----
 
@@ -42,26 +48,28 @@ function push() {
   if (!device || preset === c.OFF) return;
   sending ??= flush().catch(fail).finally(() => { sending = null; });
 }
+const wanted = () => (flat ? c.flatVersion(curve) : curve);
 async function flush() {
+  const writePreamp = async (value) => { await device.writePreamp(value); sent.preamp = value; };
   for (let busy = true; busy;) {
     busy = false;
-    if (sent.preamp !== curve.preamp) {
-      const value = curve.preamp;
-      await device.writePreamp(value);
-      sent.preamp = value;
-      busy = true;
-    }
+    // Lower the level before the bands change and raise it after them, so nothing jumps up in between.
+    if (wanted().preamp < sent.preamp) { await writePreamp(wanted().preamp); busy = true; }
     for (let i = 0; i < c.BANDS; i++) {
-      const band = clone(curve.bands[i]);
+      const band = clone(wanted().bands[i]);
       if (same(sent.bands[i], band)) continue;
       const got = await device.writeBand(i, band);
       if (!same(c.cleanBand(got), band)) throw new Error(`The DAC did not take band ${i + 1}.`);
       sent.bands[i] = band;
       busy = true;
     }
+    if (!busy && wanted().preamp > sent.preamp) { await writePreamp(wanted().preamp); busy = true; }
   }
 }
-async function settle() { while (sending) await sending; }
+async function settle() {
+  if (flat) { flat = false; push(); }
+  while (sending) await sending;
+}
 
 function fail(error) {
   if (!device || restarting) return;
@@ -104,8 +112,12 @@ async function attach(hid) {
 
 function disconnect() {
   device?.close().catch(() => {});
+  lost();
+}
+function lost() {
   device = null;
   baseline = null;
+  flat = false;
   edited.clear();
   render();
 }
@@ -138,6 +150,7 @@ async function choosePreset(id) {
 function change(next) {
   if (loading || restarting || (device && preset === c.OFF)) return;
   curve = next;
+  flat = false;
   if (device && !same(curve, baseline)) edited.add(preset);
   if (!device) storeJson("ja11-draft", curve);
   push();
@@ -168,12 +181,17 @@ function drawFrame() {
   const handles = Array.from({ length: c.BANDS }, (_, i) =>
     `<g class="handle" data-band="${i}"><circle class="hit" r="22"/><circle class="dot" r="11"/><text y="4">${i + 1}</text></g>`);
   plot.setAttribute("viewBox", `0 0 ${size.w} ${size.h}`);
-  plot.innerHTML = `${grid.join("")}<path class="single"/><path class="stored"/><path class="curve"/><g class="handles">${handles.join("")}</g>`;
+  plot.innerHTML = `${grid.join("")}<path class="single"/><path class="without-eq"/><path class="stored"/><path class="curve"/><path class="with-eq"/><g class="handles">${handles.join("")}</g>`;
 }
 
 function drawCurve() {
-  const off = device && preset === c.OFF;
-  plot.querySelector(".curve").setAttribute("d", line(off ? FREQS.map(() => 0) : c.response(curve.bands, FREQS)));
+  const off = device && preset === c.OFF, eq = off || flat ? FREQS.map(() => 0) : c.response(curve.bands, FREQS);
+  const gap = away && m.resample(away, FREQS), playing = off || flat ? [] : curve.bands;
+  const rawLevel = away && m.level(away, []), fixedLevel = away && m.level(away, playing);
+  shapeRidges(eq);
+  plot.querySelector(".without-eq").setAttribute("d", gap ? line(gap.map((v) => v - rawLevel)) : "");
+  plot.querySelector(".with-eq").setAttribute("d", gap ? line(gap.map((v, i) => v + eq[i] - fixedLevel)) : "");
+  plot.querySelector(".curve").setAttribute("d", line(eq));
   plot.querySelector(".stored").setAttribute("d", baseline && !off && !same(baseline.bands, curve.bands) ? line(c.response(baseline.bands, FREQS)) : "");
   plot.querySelector(".single").setAttribute("d", off ? "" : `${line(c.response([curve.bands[selected]], FREQS))}L${size.w} ${Y(0)}L0 ${Y(0)}Z`);
   plot.querySelector(".handles").classList.toggle("locked", !!off);
@@ -274,7 +292,7 @@ document.querySelectorAll(".ja-band").forEach((row, i) => {
 });
 const setPreamp = (value) => change({ ...clone(curve), preamp: c.snap("preamp", value) });
 numberInput($("preamp"), () => curve.preamp, setPreamp, (v, d) => v + d * 0.5);
-$("auto").onclick = () => setPreamp(c.autoPreamp(curve.bands));
+$("auto").onclick = () => { setPreamp(c.autoPreamp(curve.bands)); message(""); measureMessage(""); };
 
 // ---- DAC buttons ----
 
@@ -288,13 +306,28 @@ async function restart(cmd, data) {
   try { await device.write(cmd, data); } catch (error) { restarting = false; return fail(error); }
   render();
   clearTimeout(restartTimer);
-  restartTimer = setTimeout(async () => {
+  restartTimer = setTimeout(() => {
     if (!restarting) return;
     restarting = false;
     disconnect();
-    await attach(await Device.granted());
-    if (!device) notice("The DAC has not come back yet. Unplug it, plug it in again and connect.");
-  }, 8000);
+    notice("The DAC has not come back yet. Unplug it, plug it in again and connect.");
+  }, 12000);
+}
+// Browsers forget a device without a serial number, like this one, whenever it disconnects. A policy can grant it
+// for good. Otherwise the click on Save still allows opening the picker for a few seconds.
+async function rejoin() {
+  const kept = readJson("ja11-kept", false);
+  for (let i = 0; i < (kept ? 40 : 9); i++) {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    if (device || !restarting) return;
+    const hid = await Device.granted();
+    if (hid) { storeJson("ja11-kept", true); return attach(hid); }
+  }
+  storeJson("ja11-kept", false);
+  const ask = "Saved. The DAC restarted, and the browser forgets it each time. Pick it again to carry on.";
+  notice(ask);
+  try { await attach(await Device.request()); } catch { /* the click was too long ago: Connect stays on screen */ }
+  if (!device) { restarting = false; clearTimeout(restartTimer); notice(ask); render(); }
 }
 $("save").onclick = () => restart(c.CMD.save, [preset]);
 $("remote").onchange = (e) => restart(c.CMD.remote, [e.target.checked ? 1 : 0]);
@@ -303,6 +336,7 @@ $("revert").onclick = () => {
   edited.delete(preset);
   render();
 };
+$("compare").onclick = () => { flat = !flat; push(); render(); };
 $("factory").onclick = () => change({ ...clone(curve), bands: clone(c.FACTORY[preset]) });
 $("volume").oninput = async (e) => {
   $("volume-value").value = e.target.value;
@@ -359,9 +393,7 @@ $("import").onclick = () => {
     if (link) return openLink(link[1]);
     const { bands, skipped } = c.parseText(text);
     if (!bands.length) return message("No filters found. Paste Equalizer APO text, as AutoEq exports it.");
-    const kept = c.strongest(bands), next = c.cleanCurve({ bands: kept });
-    const auto = c.autoPreamp(next.bands), held = device && preset === c.USER && curve.preamp < auto;
-    next.preamp = held ? curve.preamp : auto; // never louder than now without a click on Auto
+    const kept = c.strongest(bands), { value: next, held } = safeLevel(c.cleanCurve({ bands: kept }));
     useCurve(next, `${kept.length} filters`);
     if (device && preset === c.OFF) return;
     const dropped = bands.length - kept.length;
@@ -380,6 +412,84 @@ $("share").onclick = async () => {
   await copy(url, "Link copied.");
 };
 $("export").onclick = () => copy(c.toText(curve), "Copied in Equalizer APO format.");
+
+// ---- Measurement ----
+
+const measureMessage = (text) => { $("measure-message").textContent = text; };
+let index = null, indexLoad = null;
+function needIndex() {
+  indexLoad ??= m.loadIndex().then((list) => { index = list; measureMessage(""); mineFinder.show(); likeFinder.show(); })
+    .catch((error) => { indexLoad = null; measureMessage(`Could not load the measurement list: ${error.message}`); });
+}
+// A search box that turns into the chosen measurement.
+function finder(id, { get, set, prefer = () => "" }) {
+  const box = $(id), input = box.querySelector("input"), results = box.querySelector("ul"), chosen = box.querySelector(".ja-chosen");
+  async function choose(item) {
+    measureMessage("Loading...");
+    try {
+      const points = await m.loadMeasurement(item);
+      input.value = "";
+      show();
+      measureMessage("");
+      set({ ...item, points });
+    } catch (error) { measureMessage(`Could not load it: ${error.message}`); }
+  }
+  function show() {
+    const query = input.value.trim(), found = index && query ? m.search(index, query, prefer()) : [];
+    results.hidden = !found.length;
+    if (index && document.activeElement === input) measureMessage(query && !found.length ? "Nothing found." : "");
+    results.replaceChildren(...found.map((item) => {
+      const li = document.createElement("li"), button = document.createElement("button"), source = document.createElement("small");
+      button.className = "ja-button";
+      source.textContent = item.source;
+      button.append(item.name, source);
+      button.onclick = () => choose(item);
+      li.append(button);
+      return li;
+    }));
+  }
+  input.onfocus = needIndex;
+  input.oninput = () => { needIndex(); if (index) show(); else measureMessage("Loading the list..."); };
+  chosen.querySelector("button").onclick = () => { set(null); measureMessage(""); };
+  return { show, draw() {
+    const item = get();
+    chosen.hidden = !item;
+    input.hidden = !!item;
+    if (!item) return;
+    chosen.querySelector("b").textContent = item.name;
+    chosen.querySelector("a").textContent = item.source;
+    chosen.querySelector("a").href = m.pageUrl(item);
+  } };
+}
+function setMeasurement(mine, other) {
+  measurement = mine;
+  like = mine ? other : null;
+  away = mine && m.gap(mine.points, like?.points);
+  storeJson("ja11-measured", { mine, like });
+  render();
+}
+const mineFinder = finder("mine", { get: () => measurement, set: (item) => setMeasurement(item, like) });
+const likeFinder = finder("like", { get: () => like, set: (item) => setMeasurement(measurement, item), prefer: () => measurement?.source });
+$("fit").onclick = () => {
+  if (device && preset === c.OFF) return measureMessage("Pick a preset first: EQ off has no curve to edit.");
+  const { value, held } = safeLevel(c.cleanCurve({ bands: m.fit(away) }));
+  change(value);
+  measureMessage(held ? "Done. The preamp is unchanged so it does not get louder. Use Auto to raise it." : "Done.");
+};
+// The best preamp for a new curve, but never louder than now without a click on Auto.
+function safeLevel(value) {
+  const auto = c.autoPreamp(value.bands), held = !!device && preset === c.USER && curve.preamp < auto;
+  return { value: { ...value, preamp: held ? curve.preamp : auto }, held };
+}
+function restoreMeasurement() {
+  const saved = readJson("ja11-measured", {});
+  const valid = (x) => typeof x?.name === "string" && typeof x.path === "string" && typeof x.source === "string" && Array.isArray(x.points)
+    && x.points.length > 20 && x.points.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite));
+  if (!valid(saved.mine)) return;
+  measurement = saved.mine;
+  like = valid(saved.like) ? saved.like : null;
+  away = m.gap(measurement.points, like?.points);
+}
 
 // ---- Rendering ----
 
@@ -414,6 +524,21 @@ function render() {
   $("level").textContent = off ? "EQ is off." : top > 0.05 ? `Loudest point is ${top.toFixed(1)} dB over full scale and can distort.`
     : `Loudest point is ${Math.abs(top).toFixed(1)} dB below full scale.${user ? "" : " Preamp only works in the User preset."}`;
 
+  $("measured").hidden = $("like").hidden = !measurement;
+  mineFinder.draw();
+  likeFinder.draw();
+  if (measurement) {
+    $("goal").textContent = like ? `The 0 dB line is how the ${like.name} measures.${like.source === measurement.source ? "" : " The two come from different reviewers, whose rigs differ, so expect a rougher match."}`
+      : "The 0 dB line is AutoEq's target for this measurement.";
+    $("fit").textContent = like ? `Match the ${like.name}` : "Fit EQ to target";
+    $("distance").textContent = `Average difference: ${m.distance(away, []).toFixed(1)} dB without, ${m.distance(away, off || flat ? [] : curve.bands).toFixed(1)} dB with.`;
+    $("fit").disabled = off || restarting;
+  }
+  $("compare").hidden = preset !== c.USER;
+  $("compare").disabled = !on;
+  $("compare").setAttribute("aria-pressed", String(flat));
+  $("compare").textContent = flat ? "Playing flat, same loudness" : "A/B: compare with flat";
+
   if (device) {
     const changed = !same(curve, baseline), names = [...edited].map((id) => c.PRESETS[id] ?? "volume");
     $("revert").disabled = !on || !changed;
@@ -429,6 +554,7 @@ function render() {
 
 // ---- Start ----
 
+restoreMeasurement();
 drawFrame();
 drawLibrary();
 render();
@@ -447,11 +573,9 @@ if (supported) {
   navigator.hid.addEventListener("connect", async () => attach(await Device.granted()));
   navigator.hid.addEventListener("disconnect", ({ device: hid }) => {
     if (!device?.is(hid)) return;
-    device = null;
-    baseline = null;
-    edited.clear();
-    render();
+    lost();
+    if (restarting) rejoin();
   });
   Device.granted().then(attach);
 }
-addEventListener("beforeunload", (e) => { if (device && edited.size) e.preventDefault(); });
+addEventListener("beforeunload", (e) => { if (device && (edited.size || flat)) e.preventDefault(); });
