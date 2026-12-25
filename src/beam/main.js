@@ -100,7 +100,7 @@ function drawShare() {
       connected: "Looking at the files",
       done: "Has everything",
       left: guest.total ? "Disconnected before it was done" : "Left",
-      failed: "Could not connect directly. See the explanation below.",
+      failed: "Could not connect directly. See the tips below.",
     }[guest.state]);
     guest.speed ??= new Speed();
     guest.speed.add(guest.written);
@@ -291,7 +291,7 @@ function drawReceive() {
     job?.error ? ["The download stopped", job.error]
     : finished ? [job.failed.length ? "Done, but not everything" : "Done", job.failed.length ? `The sender could not read: ${job.failed.slice(0, 5).join(", ")}${job.failed.length > 5 ? "..." : ""}` : `${filesText(job.files)} received.`]
     : state === "refused" ? ["Too many people have this link open", "Try again in a while."]
-    : state === "failed" ? ["Could not connect directly", "The two networks do not allow it. The explanation below may help."]
+    : state === "failed" ? ["Could not connect directly", "One of the two networks blocks it. The tips below may help."]
     : state === "waiting" ? ["The sender is not there", "Their beam tab or app has to be open. This page connects by itself when it is."]
     : state === "lost" || (state === "connecting" && job) ? ["Connection lost", "Reconnecting. The download continues where it stopped."]
     : state === "connecting" || !files ? ["Connecting...", ""]
