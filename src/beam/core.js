@@ -43,6 +43,25 @@ export async function openCode(code) {
   };
 }
 
+// The file list as messages of about 48 KB: browsers do not take one of more than 256 KB.
+export function listMessages(files, limit = 48 * 1024) {
+  const messages = [];
+  let part = [], size = 0;
+  const flush = (more) => {
+    messages.push(JSON.stringify(more ? { files: part, more } : { files: part }));
+    part = [];
+    size = 0;
+  };
+  for (const file of files) {
+    const length = encoder.encode(JSON.stringify(file)).length + 1;
+    if (size && size + length > limit) flush(true);
+    part.push(file);
+    size += length;
+  }
+  flush(false);
+  return messages;
+}
+
 // The other side's file list, with names that are safe to show and to create.
 export function readFileList(files) {
   if (!Array.isArray(files) || files.length > 100000) throw new Error("bad file list");

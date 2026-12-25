@@ -2,13 +2,16 @@
 // server. The sender ("host") makes one per receiver ("guest").
 //
 // On the channel, text is JSON and binary is file content:
-//   host   {"files": [{path, size}]}       after opening, and again when files are added
-//   guest  {"get": [index...], "offset"}   send these files, the first one from that byte
+//   host   {"files": [{path, size}]}       after opening, and again when files are added; a long list
+//                                          comes in parts, all but the last with "more": true
+//   guest  {"from", "to", "offset"}        send files from <= index < to, the first from that byte
 //   host   {"file": index}, <bytes>..., {"end": index} for each, or {"failed": index}
-//   guest  {"ack": bytes}                  written so far, counted from this "get"
+//   guest  {"ack": bytes}                  written so far, counted from this request
 //   guest  {"done": true}                  everything it asked for is stored
+//
+// The beam app is the same kind of host (src/web_link.cpp there), so change both together.
 
-import { openCode, randomToken } from "./core.js";
+import { listMessages, openCode, randomToken } from "./core.js";
 
 const ICE = { iceServers: [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }] };
 const PIECE = 64 * 1024;
@@ -101,7 +104,7 @@ export class Share {
   }
   add(files) {
     this.files.push(...files);
-    for (const { channel } of this.guests.values()) if (channel.readyState === "open") channel.send(this.#list());
+    for (const { channel } of this.guests.values()) if (channel.readyState === "open") this.#sendList(channel);
     this.onchange();
   }
   stop() {
@@ -110,7 +113,9 @@ export class Share {
     this.guests.clear();
   }
   #set(state) { this.state = state; this.onchange(); }
-  #list() { return JSON.stringify({ files: this.files.map(({ path, file }) => ({ path, size: file.size })) }); }
+  #sendList(channel) {
+    for (const message of listMessages(this.files.map(({ path, file }) => ({ path, size: file.size })))) channel.send(message);
+  }
 
   async #signalled({ from, data, left }) {
     if (left) {
@@ -141,13 +146,13 @@ export class Share {
     channel.onclose = () => { wake(); this.#end(id, guest, "left"); };
     channel.onopen = () => {
       guest.state = "connected";
-      channel.send(this.#list());
+      this.#sendList(channel);
       this.onchange();
     };
     channel.onmessage = ({ data }) => {
       if (typeof data !== "string") return;
       const message = JSON.parse(data);
-      if (Array.isArray(message.get)) this.#send(guest, message.get, message.offset);
+      if (message.from !== undefined) this.#send(guest, message.from, message.to, message.offset);
       if (Number.isSafeInteger(message.ack)) guest.written = message.ack, wake();
       if (message.done) guest.state = "done";
       this.onchange();
@@ -167,10 +172,11 @@ export class Share {
     this.onchange();
   }
 
-  async #send(guest, indices, offset) {
-    const run = ++guest.run; // A newer "get" replaces this one.
-    const files = indices.map((index) => [index, this.files[index]?.file]);
-    if (files.some(([, file]) => !file) || !Number.isSafeInteger(offset) || offset < 0) return guest.peer.close();
+  async #send(guest, from, to, offset) {
+    const run = ++guest.run; // A newer request replaces this one.
+    if (![from, to].every(Number.isSafeInteger) || from < 0 || from >= to || to > this.files.length) return guest.peer.close();
+    const files = this.files.slice(from, to).map(({ file }, i) => [from + i, file]);
+    if (!Number.isSafeInteger(offset) || offset < 0) return guest.peer.close();
     const { channel } = guest;
     guest.state = "sending";
     guest.written = 0;
@@ -206,7 +212,7 @@ export class Share {
 export class Receive {
   state = "connecting"; // waiting: the sender is not there; connected; failed; refused
   files = null;
-  #peer = null; #channel = null; #hostHere = false;
+  #peer = null; #channel = null; #hostHere = false; #list = [];
   constructor(code, on) {
     this.code = code;
     this.on = on; // change(), text(message), bytes(data)
@@ -244,6 +250,15 @@ export class Receive {
     if (data.offer) return this.#answer(data.offer);
     if (data.candidate) await this.#peer?.addIceCandidate(data.candidate);
   }
+  #text(message) {
+    if (message.files) {
+      this.#list = this.#list.concat(message.files);
+      if (message.more && this.#list.length <= 100000) return;
+      message = { files: this.#list };
+      this.#list = [];
+    }
+    this.on.text(message);
+  }
   async #answer(offer) {
     this.#drop();
     const peer = (this.#peer = new RTCPeerConnection(ICE));
@@ -258,11 +273,12 @@ export class Receive {
     peer.onicecandidate = ({ candidate }) => candidate && this.signal.send({ candidate });
     peer.ondatachannel = ({ channel }) => {
       this.#channel = channel;
+      this.#list = [];
       channel.binaryType = "arraybuffer";
       channel.onclose = () => lost("lost");
       channel.onmessage = ({ data }) => {
         if (this.#peer !== peer) return;
-        if (typeof data === "string") this.on.text(JSON.parse(data));
+        if (typeof data === "string") this.#text(JSON.parse(data));
         else this.on.bytes(data);
       };
       this.#set("connected");

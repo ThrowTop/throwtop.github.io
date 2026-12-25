@@ -208,7 +208,7 @@ function askForRest() {
   step(async (job) => {
     await flush(job);
     job.acked = 0;
-    receive.send({ get: job.files.slice(job.next).map((_, i) => job.next + i), offset: job.inFile });
+    receive.send({ from: job.next, to: job.files.length, offset: job.inFile });
   });
 }
 
@@ -292,7 +292,7 @@ function drawReceive() {
     : finished ? [job.failed.length ? "Done, but not everything" : "Done", job.failed.length ? `The sender could not read: ${job.failed.slice(0, 5).join(", ")}${job.failed.length > 5 ? "..." : ""}` : `${filesText(job.files)} received.`]
     : state === "refused" ? ["Too many people have this link open", "Try again in a while."]
     : state === "failed" ? ["Could not connect directly", "The two networks do not allow it. The explanation below may help."]
-    : state === "waiting" ? ["The sender is not there", "Their tab has to be open. This page connects by itself when it is."]
+    : state === "waiting" ? ["The sender is not there", "Their beam tab or app has to be open. This page connects by itself when it is."]
     : state === "lost" || (state === "connecting" && job) ? ["Connection lost", "Reconnecting. The download continues where it stopped."]
     : state === "connecting" || !files ? ["Connecting...", ""]
     : job ? ["Downloading", "Keep this tab open."]

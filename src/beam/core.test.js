@@ -47,3 +47,13 @@ test("speed follows the last seconds", () => {
   for (let i = 0; i <= 10; i++) speed.add(i * 1000, i * 1000);
   expect(speed.value()).toBe(1000);
 });
+
+test("a long file list is split into messages a browser takes", () => {
+  const files = Array.from({ length: 5000 }, (_, i) => ({ path: `folder/\u00e5 ${i}.txt`, size: i }));
+  const messages = c.listMessages(files);
+  expect(messages.every((message) => new TextEncoder().encode(message).length < 50 * 1024)).toBe(true);
+  const parts = messages.map((message) => JSON.parse(message));
+  expect(parts.map((part) => Boolean(part.more))).toEqual(parts.map((_, i) => i < parts.length - 1));
+  expect(parts.flatMap((part) => part.files)).toEqual(files);
+  expect(c.listMessages([])).toEqual(['{"files":[]}']);
+});

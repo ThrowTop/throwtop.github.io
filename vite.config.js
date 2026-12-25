@@ -13,12 +13,15 @@ const slashRedirect = (server) => {
   });
 };
 
+const signal = { target: process.env.SIGNAL ?? "ws://localhost:8787", ws: true, changeOrigin: true };
+
 export default defineConfig({
   appType: "mpa",
   plugins: [tailwindcss(), highlightCode(), prerender(), { name: "slash-redirect", configureServer: slashRedirect, configurePreviewServer: slashRedirect }],
-  // The signalling server of /beam: `bun run dev` in worker/.
-  server: { proxy: { "/beam/signal": { target: "ws://localhost:8787", ws: true } } },
-  preview: { proxy: { "/beam/signal": { target: "ws://localhost:8787", ws: true } } },
+  // The signalling server of /beam: `bun run dev` in worker/, or SIGNAL=wss://throwtop.dev for the real
+  // one, which the beam app uses.
+  server: { proxy: { "/beam/signal": signal } },
+  preview: { proxy: { "/beam/signal": signal } },
   build: {
     assetsDir: "assets",
     rollupOptions: {
