@@ -36,6 +36,8 @@ Breaking changes are acceptable when they keep the project cleaner.
 - `src/idle-loop.js` runs both animated backgrounds and stops them after about 12 seconds without input.
 - `src/highlight-plugin.js` highlights post code blocks with Shiki at build time. Write `<pre data-lang="c" data-mark="4">` with raw, unescaped code inside; `data-mark` (optional) highlights lines. Languages are `c` and `disasm`; add more to `langs` there.
 - `ja11/index.html` and `src/ja11/` are the JA11 DAC equalizer at `/ja11`, with its own `ja11.css`. `core.js` is the protocol and maths; run `bun test src/ja11` after changing it. Protocol notes: `C:\custom\research\ja11\NOTES.md`.
+- `beam/index.html` and `src/beam/` are the browser-to-browser file sender at `/beam`. `core.js` is the code and encryption (`bun test src/beam`), `link.js` the WebRTC connection and its protocol, `save.js` where files go. Files never pass a server. There is no relay on purpose (owner): show why it failed instead.
+- `worker/` is the Cloudflare Worker that introduces the two browsers, on the route `throwtop.dev/beam/signal/*`. It has its own `package.json` and is not part of the site build. It has to stay on the free plan (owner). `bun run dev` there serves it to the site's dev and preview servers; `bun run deploy` publishes it, only when the owner asks.
 - `404.html` is the not-found page GitHub Pages serves.
 - `src/brand-icons.js` holds the inline SVG paths for the social links.
 - `src/magnet-field.js` is the WebGL compass-needle background. A post opts in with `<canvas class="magnet-field" data-magnet-field>`.

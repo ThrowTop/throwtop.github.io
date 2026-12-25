@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Send files straight from one browser to another. No upload, no account, no size limit." />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0b0a" />
+    <title>beam - ThrowTop</title>
+    <link rel="canonical" href="https://throwtop.dev/beam/" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/pfp-64.png" />
+    <link rel="apple-touch-icon" href="/pfp-64.png" />
+  </head>
+  <body>
+    <div class="site-shell">
+      <!--header-->
+      <main class="beam">
+        <h1>beam</h1>
+        <p class="bm-lead">Files go straight from this browser to the other one. Nothing is uploaded or stored.</p>
+
+        <section id="choose" hidden>
+          <div id="drop" class="bm-drop">
+            <p>Drop files or folders here</p>
+            <div class="bm-row">
+              <button id="pick-files" class="bm-button primary">Choose files</button>
+              <button id="pick-folder" class="bm-button">Choose a folder</button>
+            </div>
+            <input id="files" type="file" multiple hidden />
+            <input id="folder" type="file" webkitdirectory hidden />
+          </div>
+        </section>
+
+        <section id="share" class="bm-box" hidden>
+          <h2>Your link</h2>
+          <div class="bm-row">
+            <input id="link" readonly aria-label="Link to these files" />
+            <button id="copy" class="bm-button primary">Copy link</button>
+          </div>
+          <p class="bm-keep">Keep this tab open until the download is done. Closing it ends the link.</p>
+          <p id="share-state" role="status"></p>
+          <ul id="guests" class="bm-list"></ul>
+          <button id="stop" class="bm-button">Stop sharing</button>
+        </section>
+
+        <section id="receive" class="bm-box" hidden>
+          <h2 id="receive-title" role="status"></h2>
+          <p id="receive-detail"></p>
+          <div id="receive-progress" hidden>
+            <progress max="1" aria-label="Download"></progress>
+            <p></p>
+          </div>
+          <div class="bm-row">
+            <button id="download" class="bm-button primary" hidden>Download</button>
+            <button id="retry" class="bm-button" hidden>Try again</button>
+            <button id="leave" class="bm-button">Send files instead</button>
+          </div>
+          <p id="receive-hint" class="bm-hint" hidden></p>
+        </section>
+
+        <section id="contents" hidden>
+          <h2 id="contents-title"></h2>
+          <ul id="file-list" class="bm-list"></ul>
+        </section>
+
+        <form id="open" class="bm-open" hidden>
+          <label for="code">Got a link or code?</label>
+          <div class="bm-row">
+            <input id="code" autocomplete="off" spellcheck="false" />
+            <button class="bm-button">Open</button>
+          </div>
+          <p id="open-error" role="alert"></p>
+        </form>
+
+        <details id="why" class="bm-why">
+          <summary>Why might it not connect?</summary>
+          <ul>
+            <li><b>The sender is gone.</b> The files are only on their computer, so their tab has to stay open and the computer awake.</li>
+            <li><b>The network blocks direct connections.</b> Mobile data, VPNs and company or school networks often do. There is no server here to go through instead. Another network, or turning the VPN off, usually helps.</li>
+            <li><b>A browser add-on or privacy setting blocks WebRTC,</b> which this page needs.</li>
+          </ul>
+          <p>A small server introduces the two browsers. It cannot read what they say and never gets the files. As with any direct connection, the two computers see each other's IP address. Anyone with the link can download while your tab is open.</p>
+        </details>
+      </main>
+      <!--footer-->
+    </div>
+    <script type="module" src="/src/beam/main.js"></script>
+  </body>
+</html>
