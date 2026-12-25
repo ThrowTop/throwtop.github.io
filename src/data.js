@@ -51,6 +51,11 @@ export const projects = [
     ],
   },
   {
+    name: "beam",
+    description: "Send files of any size straight to another browser. P2P, no upload, no account.",
+    href: "/beam/",
+  },
+  {
     name: "JA11 EQ",
     description: "Browser equalizer for the FiiO JA11 USB DAC.",
     href: "/ja11/",
@@ -59,16 +64,6 @@ export const projects = [
     name: "HyprWin",
     description: "C++ shortcut tool and window manager.",
     href: "https://github.com/ThrowTop/HyprWin",
-  },
-  {
-    name: "YouTube Uploader",
-    description: "Simple and efficient YouTube uploader.",
-    href: "https://github.com/ThrowTop/auto_uploader",
-  },
-  {
-    name: "Finalmouse CLI",
-    description: "Simple Finalmouse polling rate changer CLI.",
-    href: "https://github.com/ThrowTop/finalmouse",
   },
 ];
 
