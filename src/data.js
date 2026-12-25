@@ -52,7 +52,7 @@ export const projects = [
   },
   {
     name: "beam",
-    description: "Send files of any size straight to another browser. P2P, no upload, no account.",
+    description: "Send files of any size straight to another PC or browser. P2P, no upload, no account.",
     href: "/beam/",
   },
   {

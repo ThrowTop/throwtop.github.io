@@ -30,7 +30,7 @@ body:has(.bm-drop.over, #guests progress, #receive-progress:not([hidden])) .bm-l
 .bm-row input { flex-basis: 14rem; }
 
 .bm-drop { display: grid; justify-items: center; align-content: center; gap: 1rem; min-height: 13rem; padding: 1.5rem; border: 1px dashed var(--line-strong); background: rgba(11, 11, 10, 0.6); transition: border-color 200ms ease, background-color 200ms ease; }
-.bm-drop.over { border-color: var(--signal); background: rgba(255, 92, 46, 0.08); }
+.bm-drop.over { border-color: var(--signal); background: rgba(255, 92, 46, 0.18); }
 .bm-drop.small { min-height: 0; padding: 1rem; }
 .bm-drop.small .primary { border-color: var(--line-strong); background: var(--ink); color: inherit; }
 .bm-drop.small .primary:hover { border-color: var(--paper); }
@@ -57,4 +57,5 @@ body:has(.bm-drop.over, #guests progress, #receive-progress:not([hidden])) .bm-l
 .bm-why > :not(summary) { text-align: left; text-wrap: wrap; }
 .bm-why ul { margin: 0.6rem 0; padding-left: 1.2rem; list-style: disc; }
 .bm-why li { margin-bottom: 0.4rem; }
-.bm-why b { color: var(--paper); }
+.beam .bm-app { margin-top: 1.75rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); }
+:is(.bm-why, .bm-app) b { color: var(--paper); }
