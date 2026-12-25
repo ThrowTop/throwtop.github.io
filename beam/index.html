@@ -12,23 +12,12 @@
     <link rel="apple-touch-icon" href="/pfp-64.png" />
   </head>
   <body>
+    <div class="bm-light" aria-hidden="true"></div>
     <div class="site-shell">
       <!--header-->
       <main class="beam">
         <h1>beam</h1>
         <p class="bm-lead">Files go straight from this browser to the other one. Nothing is uploaded or stored.</p>
-
-        <section id="choose" hidden>
-          <div id="drop" class="bm-drop">
-            <p>Drop files or folders here</p>
-            <div class="bm-row">
-              <button id="pick-files" class="bm-button primary">Choose files</button>
-              <button id="pick-folder" class="bm-button">Choose a folder</button>
-            </div>
-            <input id="files" type="file" multiple hidden />
-            <input id="folder" type="file" webkitdirectory hidden />
-          </div>
-        </section>
 
         <section id="share" class="bm-box" hidden>
           <h2>Your link</h2>
@@ -40,6 +29,18 @@
           <p id="share-state" role="status"></p>
           <ul id="guests" class="bm-list"></ul>
           <button id="stop" class="bm-button">Stop sharing</button>
+        </section>
+
+        <section id="choose" hidden>
+          <div id="drop" class="bm-drop">
+            <p>Drop files or folders here</p>
+            <div class="bm-row">
+              <button id="pick-files" class="bm-button primary">Choose files</button>
+              <button id="pick-folder" class="bm-button">Choose a folder</button>
+            </div>
+            <input id="files" type="file" multiple hidden />
+            <input id="folder" type="file" webkitdirectory hidden />
+          </div>
         </section>
 
         <section id="receive" class="bm-box" hidden>
